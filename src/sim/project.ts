@@ -19,10 +19,12 @@ export interface PhaseInterventions {
   wipLimits: boolean;
   featureFocus: boolean;
   backlogRanking: boolean;
+  /** Optional for backward compatibility with saved editable phase plans. */
+  stopFeatureBatching?: boolean;
 }
 
 export function noPhaseInterventions(): PhaseInterventions {
-  return { wipLimits: false, featureFocus: false, backlogRanking: false };
+  return { wipLimits: false, featureFocus: false, backlogRanking: false, stopFeatureBatching: false };
 }
 
 /** Editable GUI representation of a project phase. */
@@ -47,6 +49,7 @@ export function phaseSettingsFor(config: ScenarioConfig): PhaseSettings {
     operatingAssumptions: clone(config.operatingAssumptions ?? {}),
     wipLimits: config.wipLimits && clone(config.wipLimits),
     backlogRanking: config.backlogRanking,
+    stopFeatureBatching: config.stopFeatureBatching,
     wipAssistanceEffectiveness: config.wipAssistanceEffectiveness ?? 0.75,
     incident: config.incident && clone(config.incident),
     swarm: config.swarm && clone(config.swarm),
@@ -60,6 +63,7 @@ export function phaseInterventionsForScenario(scenarioId: ScenarioId | undefined
     wipLimits: scenarioId === "wip" || includesWipAndSwarming,
     featureFocus: scenarioId === "swarm" || includesWipAndSwarming,
     backlogRanking: scenarioId === "ranking" || scenarioId === "combinedRanking",
+    stopFeatureBatching: false,
   };
 }
 
@@ -72,6 +76,7 @@ export function phaseInterventionLabel(interventions: PhaseInterventions): strin
     interventions.wipLimits && "WIP Limits",
     interventions.featureFocus && "Swarming",
     interventions.backlogRanking && "Order backlog by ranking",
+    interventions.stopFeatureBatching && "Stop feature batching",
   ].filter((label): label is string => Boolean(label));
   return labels.length ? labels.join(" + ") : "Baseline";
 }
@@ -85,7 +90,7 @@ export function projectPhasesForPlan(header: ScenarioConfig, plan: PhasePlanEntr
     }
     const interventions = phaseInterventionsForEntry(entry);
     // Imported phase settings can contain deliberate rate/capacity differences.
-    // Treat them as the base and only replace the three composable policies.
+    // Treat them as the base and only replace the composable flow policies.
     const importedSettings = entry.settings && clone(entry.settings);
     const importedLimits = importedSettings?.wipLimits;
     const phaseBase = importedSettings
@@ -130,6 +135,7 @@ function configForPhaseInterventions(header: ScenarioConfig, interventions: Phas
     wipLimits: interventions.wipLimits ? header.wipLimits ?? defaultWipLimits : undefined,
     featureFocus: interventions.featureFocus ? { startDay: 0 } : undefined,
     backlogRanking: interventions.backlogRanking,
+    stopFeatureBatching: interventions.stopFeatureBatching === true,
     incident: undefined,
     swarm: undefined,
   };
@@ -145,6 +151,7 @@ export function phasePlanFromProject(project: ProjectFile): PhasePlanEntry[] {
         wipLimits: Object.keys(phase.settings.wipLimits ?? {}).length > 0,
         featureFocus: phase.settings.featureFocus !== undefined,
         backlogRanking: phase.settings.backlogRanking === true,
+        stopFeatureBatching: phase.settings.stopFeatureBatching === true,
       },
       durationDays: phase.endDay - phase.startDay + 1,
       settings: clone(phase.settings),
@@ -167,7 +174,7 @@ export function configForProjectDay(config: ScenarioConfig, day: number): { conf
 
 /**
  * Build an apples-to-apples comparison run. Operational inputs—including
- * per-phase rates and concurrency—stay intact; only the three flow policies
+ * per-phase rates and concurrency—stay intact; only the flow policies
  * controlled by the phase plan are removed.
  */
 export function baselineConfigForComparison(config: ScenarioConfig): ScenarioConfig {
@@ -179,12 +186,14 @@ export function baselineConfigForComparison(config: ScenarioConfig): ScenarioCon
     wipLimits: {},
     featureFocus: undefined,
     backlogRanking: false,
+    stopFeatureBatching: false,
   });
   return {
     ...clone(config),
     wipLimits: undefined,
     featureFocus: undefined,
     backlogRanking: false,
+    stopFeatureBatching: false,
     projectPhases: config.projectPhases?.map((phase) => ({
       ...clone(phase),
       label: "Baseline",
@@ -235,6 +244,7 @@ function validatePhaseSettings(header: ScenarioConfig, phase: ProjectPhase): Pro
     operatingAssumptions: phase.settings.operatingAssumptions,
     wipAssistanceEffectiveness: phase.settings.wipAssistanceEffectiveness,
     backlogRanking: phase.settings.backlogRanking,
+    stopFeatureBatching: phase.settings.stopFeatureBatching,
     featureFocus: phase.settings.featureFocus ?? null,
     incident: phase.settings.incident,
     swarm: phase.settings.swarm,

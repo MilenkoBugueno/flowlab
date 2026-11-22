@@ -719,6 +719,34 @@ describe("FlowLab simulation engine", () => {
     expect(firstTestEntry).toBeLessThan(lastDevelopmentCompletion);
   });
 
+  it("lets individually developed Feature PBIs enter Test when feature batching is stopped", () => {
+    const result = runScenario({
+      ...scenarios.baseline,
+      horizonDays: 8,
+      warmupDays: 0,
+      arrivalRatePerDay: 0,
+      batchDays: [0],
+      batchSize: 3,
+      initialInventory: {},
+      featureBacklog: { featureCount: 1, minPbisPerFeature: 3, maxPbisPerFeature: 3, baseBugEffort: 1, feedbackDelayEffortFactor: 0 },
+      stopFeatureBatching: true,
+      baseRates: { Development: 2, Test: 1 },
+      serviceEffort: { Development: { min: 5, max: 5 }, Test: { min: 10, max: 10 } },
+      operatingAssumptions: {
+        Development: { focusWip: 5, maximumConcurrency: 2, taskSwitchingLossRatio: 0 },
+        Test: { focusWip: 5, maximumConcurrency: 5, taskSwitchingLossRatio: 0 },
+      },
+    }, 42);
+
+    const feature = result.features[0];
+    const firstTestEntry = Math.min(...result.events
+      .filter((event) => event.type === "entered-stage" && event.stage === "Test" && feature.pbiIds.includes(event.itemId))
+      .map((event) => event.day));
+    const lastDevelopmentCompletion = Math.max(...feature.pbiIds.map((id) => result.items.find((item) => item.id === id)?.developedAt ?? -1));
+
+    expect(firstTestEntry).toBeLessThan(lastDevelopmentCompletion);
+  });
+
   it("tracks a Feature handoff at the final active stage of a custom workflow", () => {
     const result = runScenario({
       ...scenarios.baseline,

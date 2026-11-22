@@ -69,6 +69,7 @@ export function KanbanBoard({ result, selectedDay, onSelectDay, focusMode = fals
     dayConfig.wipLimits && `WIP limits (${Object.entries(dayConfig.wipLimits).map(([stage, limit]) => `${stage}: ${limit}`).join(" · ")})`,
     dayConfig.featureFocus && `Swarming${dailyLog?.featureFocus ? ` · ${dailyLog.featureFocus.title}` : ""}`,
     dayConfig.backlogRanking && "Order backlog by ranking",
+    dayConfig.stopFeatureBatching && "Stop feature batching",
     dayConfig.incident && selectedDay >= dayConfig.incident.startDay && selectedDay <= dayConfig.incident.endDay
       && `Capacity incident · ${dayConfig.incident.stage}: ${formatCapacity(dayConfig.incident.ratePerDay)}/day`,
     dayConfig.swarm && selectedDay >= dayConfig.swarm.startDay && selectedDay < dayConfig.swarm.startDay + dayConfig.swarm.durationDays

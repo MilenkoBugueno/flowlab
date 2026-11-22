@@ -138,6 +138,19 @@ describe("project files", () => {
     });
   });
 
+  it("adds Stop feature batching to a selected phase", () => {
+    const phases = projectPhasesForPlan({ ...scenarios.baseline, horizonDays: 20 }, [{
+      id: "unbatched",
+      durationDays: 20,
+      interventions: { wipLimits: false, featureFocus: false, backlogRanking: false, stopFeatureBatching: true },
+    }]);
+
+    expect(phases[0]).toMatchObject({
+      label: "Stop feature batching",
+      settings: { stopFeatureBatching: true },
+    });
+  });
+
   it("rejects a non-positive duration in an editable intervention plan", () => {
     expect(() => projectPhasesForPlan(scenarios.baseline, [{ id: "invalid", scenarioId: "baseline", durationDays: 0 }]))
       .toThrow("A phase duration must be a positive whole number.");

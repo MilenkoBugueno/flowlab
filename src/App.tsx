@@ -149,7 +149,7 @@ export default function App() {
   }, [focusMode]);
   const isBaselinePlan = phasePlan.every((phase) => {
     const interventions = phaseInterventionsForEntry(phase);
-    return !interventions.wipLimits && !interventions.featureFocus && !interventions.backlogRanking;
+    return !interventions.wipLimits && !interventions.featureFocus && !interventions.backlogRanking && !interventions.stopFeatureBatching;
   });
   const activeWorkflowStages = activeStages(workflowConfig.workflow);
   const wipLimitStages = workflowConfig.workflow.stages.slice(1, -1);
@@ -510,7 +510,7 @@ export default function App() {
             <div className="phase-plan-editor" aria-labelledby="phase-plan-heading">
               <h3 id="phase-plan-heading">Phase plan</h3>
               <p>Each duration is in working days. The plan determines when the simulation stops.</p>
-              <small>WIP limits cap admission. Swarming shares unused capacity with a bottleneck. Backlog ranking selects the highest-ranked eligible Backlog work first.</small>
+              <small>WIP limits cap admission. Swarming shares unused capacity with a bottleneck. Backlog ranking selects the highest-ranked eligible Backlog work first. Stop feature batching lets PBIs move to Test independently.</small>
               {phasePlan.map((phase, index) => {
                 const startDay = phasePlan.slice(0, index).reduce((total, entry) => total + entry.durationDays, 0);
                 const endDay = startDay + phase.durationDays - 1;
@@ -521,6 +521,7 @@ export default function App() {
                     <label><input type="checkbox" checked={interventions.wipLimits} onChange={(event) => updatePhaseIntervention(phase.id, "wipLimits", event.target.checked)} />WIP limits</label>
                     <label><input type="checkbox" checked={interventions.featureFocus} onChange={(event) => updatePhaseIntervention(phase.id, "featureFocus", event.target.checked)} />Swarming</label>
                     <label><input type="checkbox" checked={interventions.backlogRanking} onChange={(event) => updatePhaseIntervention(phase.id, "backlogRanking", event.target.checked)} />Order backlog by ranking</label>
+                    <label><input type="checkbox" checked={interventions.stopFeatureBatching === true} onChange={(event) => updatePhaseIntervention(phase.id, "stopFeatureBatching", event.target.checked)} />Stop feature batching</label>
                   </div>
                   <div className="phase-capacity-list" aria-label="Phase capacity per day">
                     <span>Capacity / day</span>

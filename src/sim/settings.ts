@@ -91,6 +91,11 @@ export function validateBacklogRanking(enabled: boolean): boolean {
   return enabled;
 }
 
+export function validateStopFeatureBatching(enabled: boolean): boolean {
+  if (typeof enabled !== "boolean") throw new Error("Feature batching must be enabled or disabled.");
+  return enabled;
+}
+
 export function validateWipLimits(config: ScenarioConfig, limits: Partial<Record<Stage, number>>): Partial<Record<Stage, number>> {
   const limitedStages = config.workflow.stages.slice(1, -1);
   for (const [stage, limit] of Object.entries(limits)) {
@@ -158,6 +163,7 @@ export interface SimulationSettings {
   initialFeatureBacklog?: InitialFeatureBacklog | null;
   featureFocus?: FeatureFocusPolicy | null;
   backlogRanking?: boolean;
+  stopFeatureBatching?: boolean;
   wipLimits?: Partial<Record<Stage, number>>;
   wipAssistanceEffectiveness?: number;
   operatingAssumptions?: Partial<Record<ActiveStage, OperatingAssumptions>>;
@@ -192,6 +198,9 @@ export function withSimulationSettings(config: ScenarioConfig, settings: Simulat
   const backlogRanking = settings.backlogRanking === undefined
     ? withArrival.backlogRanking
     : validateBacklogRanking(settings.backlogRanking);
+  const stopFeatureBatching = settings.stopFeatureBatching === undefined
+    ? withArrival.stopFeatureBatching
+    : validateStopFeatureBatching(settings.stopFeatureBatching);
   const wipLimits = settings.wipLimits === undefined
     ? withArrival.wipLimits
     : validateWipLimits(withArrival, settings.wipLimits);
@@ -206,5 +215,5 @@ export function withSimulationSettings(config: ScenarioConfig, settings: Simulat
     : withOperating.incident;
   const swarm = settings.swarm ?? withOperating.swarm;
   if (swarm && active.length >= 2) validateSwarm(withOperating, swarm);
-  return { ...withOperating, initialBacklog, initialInventory, featureBacklog, initialFeatureBacklog, featureFocus, backlogRanking, wipLimits, wipAssistanceEffectiveness, incident, swarm: active.length >= 2 ? swarm : undefined };
+  return { ...withOperating, initialBacklog, initialInventory, featureBacklog, initialFeatureBacklog, featureFocus, backlogRanking, stopFeatureBatching, wipLimits, wipAssistanceEffectiveness, incident, swarm: active.length >= 2 ? swarm : undefined };
 }

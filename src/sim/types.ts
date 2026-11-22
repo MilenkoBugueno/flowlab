@@ -78,6 +78,8 @@ export interface PhaseSettings {
   operatingAssumptions: Partial<Record<ActiveStage, OperatingAssumptions>>;
   wipLimits?: Partial<Record<Stage, number>>;
   backlogRanking?: boolean;
+  /** Let individual PBIs move downstream before every PBI in their Feature is developed. */
+  stopFeatureBatching?: boolean;
   wipAssistanceEffectiveness: number;
   incident?: CapacityIncident;
   swarm?: SwarmPolicy;
@@ -126,6 +128,8 @@ export interface ScenarioConfig {
   wipLimits?: Partial<Record<Stage, number>>;
   /** Select the highest-ranked eligible Feature work from Backlog first while active. */
   backlogRanking?: boolean;
+  /** Let individual PBIs move downstream before every PBI in their Feature is developed. */
+  stopFeatureBatching?: boolean;
   /** Legacy serialized name; controls the effectiveness of Swarming assistance. */
   wipAssistanceEffectiveness?: number;
   incident?: CapacityIncident;
