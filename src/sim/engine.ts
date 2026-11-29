@@ -234,7 +234,10 @@ export function runScenario(config: ScenarioConfig, seed = 42): SimulationResult
     // WIP-limited flow pulls each ready item independently; the Feature-wide
     // test gate is a baseline-flow policy, not an additional WIP constraint.
     // Stopping feature batching gives push flow the same PBI-by-PBI freedom.
-    if (dayConfig.wipLimits !== undefined || dayConfig.stopFeatureBatching) return true;
+    // Project phases use an empty WIP map to explicitly turn WIP limits off.
+    // It must remain baseline push flow (and therefore keep the Feature gate)
+    // rather than being treated as an active WIP policy.
+    if (Object.keys(dayConfig.wipLimits ?? {}).length > 0 || dayConfig.stopFeatureBatching) return true;
     const feature = featureFor(item);
     return !feature || feature.pbiIds.every((pbiId) => items.find((candidate) => candidate.id === pbiId)?.developedAt !== undefined);
   };

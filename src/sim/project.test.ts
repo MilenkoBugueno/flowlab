@@ -289,7 +289,7 @@ describe("project files", () => {
     const reference = baselineConfigForComparison(interventionRun);
 
     expect(runScenario(reference, 42).metrics).toEqual(runScenario(allBaseline, 42).metrics);
-    expect(runScenario(reference, 42).metrics.completedItems).toBe(73);
+    expect(runScenario(reference, 42).metrics.completedItems).toBe(30);
   });
 
   it("rejects incomplete and overlapping timelines", () => {

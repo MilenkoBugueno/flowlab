@@ -659,7 +659,7 @@ describe("FlowLab simulation engine", () => {
     const unranked = runScenario({ ...header, projectPhases: projectPhasesForPlan(header, plan(false)) }, 42);
 
     expect(ranked.metrics.completedFeatures).toBe(unranked.metrics.completedFeatures);
-    expect(ranked.metrics.completedFeatures).toBe(10);
+    expect(ranked.metrics.completedFeatures).toBe(4);
     expect(ranked.features[0].completedAt).toBeLessThan(unranked.features[0].completedAt ?? Infinity);
   });
 
@@ -719,10 +719,10 @@ describe("FlowLab simulation engine", () => {
     expect(firstTestEntry).toBeLessThan(lastDevelopmentCompletion);
   });
 
-  it("lets individually developed Feature PBIs enter Test when feature batching is stopped", () => {
-    const result = runScenario({
+  it("changes a baseline phase from Feature-batched to PBI-by-PBI flow when feature batching is stopped", () => {
+    const header = {
       ...scenarios.baseline,
-      horizonDays: 8,
+      horizonDays: 9,
       warmupDays: 0,
       arrivalRatePerDay: 0,
       batchDays: [0],
@@ -736,15 +736,25 @@ describe("FlowLab simulation engine", () => {
         Development: { focusWip: 5, maximumConcurrency: 2, taskSwitchingLossRatio: 0 },
         Test: { focusWip: 5, maximumConcurrency: 5, taskSwitchingLossRatio: 0 },
       },
+    };
+    const runPhase = (stopFeatureBatching: boolean) => runScenario({
+      ...header,
+      projectPhases: projectPhasesForPlan(header, [{
+        id: "phase-1",
+        durationDays: header.horizonDays,
+        interventions: { wipLimits: false, featureFocus: false, backlogRanking: false, stopFeatureBatching },
+      }]),
     }, 42);
-
-    const feature = result.features[0];
-    const firstTestEntry = Math.min(...result.events
-      .filter((event) => event.type === "entered-stage" && event.stage === "Test" && feature.pbiIds.includes(event.itemId))
+    const batched = runPhase(false);
+    const unbatched = runPhase(true);
+    const firstTestEntry = (result: ReturnType<typeof runScenario>) => Math.min(...result.events
+      .filter((event) => event.type === "entered-stage" && event.stage === "Test" && result.features[0].pbiIds.includes(event.itemId))
       .map((event) => event.day));
-    const lastDevelopmentCompletion = Math.max(...feature.pbiIds.map((id) => result.items.find((item) => item.id === id)?.developedAt ?? -1));
+    const lastDevelopmentCompletion = (result: ReturnType<typeof runScenario>) => Math.max(...result.features[0].pbiIds
+      .map((id) => result.items.find((item) => item.id === id)?.developedAt ?? -1));
 
-    expect(firstTestEntry).toBeLessThan(lastDevelopmentCompletion);
+    expect(firstTestEntry(batched)).toBeGreaterThanOrEqual(lastDevelopmentCompletion(batched));
+    expect(firstTestEntry(unbatched)).toBeLessThan(lastDevelopmentCompletion(unbatched));
   });
 
   it("tracks a Feature handoff at the final active stage of a custom workflow", () => {
